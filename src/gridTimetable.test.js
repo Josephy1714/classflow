@@ -29,6 +29,10 @@ test('recognizes weekday names and abbreviations',()=>{
   assert.equal(inferWeekday('Tue'),'Tuesday');
   assert.equal(inferWeekday('Thursday'),'Thursday');
   assert.equal(inferWeekday('Thurs'),'Thursday');
+  assert.equal(inferWeekday('THUR'),'Thursday');
+  assert.equal(inferWeekday('THURS'),'Thursday');
+  assert.equal(inferWeekday('WED'),'Wednesday');
+  assert.equal(inferWeekday('FRI'),'Friday');
   assert.equal(inferWeekday('Weds'),'Wednesday');
   assert.equal(inferWeekday('Tues'),'Tuesday');
   assert.equal(inferWeekday('Sunday'),'Sunday');
@@ -43,4 +47,12 @@ test('reads merged timetable blocks using grid geometry and time-axis anchors',(
     {day:0,start:'08:00',end:'09:00',code:'SMA 3250'},
     {day:1,start:'08:30',end:'09:30',code:'SDS 3201'}
   ]);
+});
+
+test('corrects a common UoN SDS course-prefix OCR error',()=>{
+  const input=fixture();
+  const prefix=input.words.find(w=>w.text==='SDS');
+  prefix.text='SD8';
+  const rows=parseGridTimetable(input);
+  assert.equal(rows.find(r=>r.day===1)?.code,'SDS 3201');
 });
