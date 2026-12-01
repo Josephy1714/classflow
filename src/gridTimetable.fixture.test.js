@@ -5,6 +5,7 @@ import {execFileSync} from 'node:child_process';
 import jpeg from 'jpeg-js';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {parseGridTimetable,detectGrid,inferWeekday} from './gridTimetable.js';
+import {isUonTimetableText} from './uonValidation.js';
 
 
 test('inspect selectable text in the uploaded PDF fixture',async()=>{
@@ -113,6 +114,19 @@ test('detects sessions in the uploaded real timetable grid geometry',()=>{
 });
 
 
+
+test('UoN-only validation accepts the original image and scanned PDF fixtures',()=>{
+  const image=new URL('../test-fixtures/IMG-20260906-WA0006(4).jpg',import.meta.url);
+  const imageText=execFileSync('tesseract',[image.pathname,'stdout'],{encoding:'utf8',maxBuffer:8*1024*1024});
+  const pdf=new URL('../test-fixtures/timetable.pdf',import.meta.url);
+  const prefix='/tmp/classflow-uon-validation';
+  execFileSync('pdftoppm',['-f','1','-l','1','-jpeg','-r','180',pdf.pathname,prefix],{maxBuffer:16*1024*1024});
+  const pdfText=execFileSync('tesseract',[prefix+'-1.jpg','stdout'],{encoding:'utf8',maxBuffer:8*1024*1024});
+  assert.equal(isUonTimetableText(imageText),true,imageText);
+  assert.equal(isUonTimetableText(pdfText),true,pdfText);
+  assert.equal(isUonTimetableText('Other University timetable'),false);
+});
+
 test('UoN timetable PDF raster OCR recovers the same 11 sessions as its image',()=>{
   const pdf=new URL('../test-fixtures/timetable.pdf',import.meta.url);
   const prefix='/tmp/classflow-uon-pdf';
@@ -130,7 +144,7 @@ test('UoN timetable PDF raster OCR recovers the same 11 sessions as its image',(
   };
   const standard=readWords('/tmp/classflow-uon-pdf-standard');
   const enhanced=readWords('/tmp/classflow-uon-pdf-enhanced',['--psm','11']);
-  const isAnchor=word=>Boolean(inferWeekday(word.text))||/\d{1,2}[:.]\\d{2}/i.test(word.text)||/^(am|pm|noon|midnight)$/i.test(word.text.trim());
+  const isAnchor=word=>Boolean(inferWeekday(word.text))||/\d{1,2}[:.]\d{2}/i.test(word.text)||/^(am|pm|noon|midnight)$/i.test(word.text.trim());
   const anchors=standard.filter(isAnchor);
   const body=[...enhanced.filter(w=>!isAnchor(w)),...standard.filter(w=>!isAnchor(w))];
   console.log('PDF GRID',JSON.stringify(detectGrid(decoded.data,decoded.width,decoded.height)));

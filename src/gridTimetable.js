@@ -1,11 +1,12 @@
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 
-const DAY_RE = /\b(mon(?:day)?|tue(?:sday|s)?|wed(?:nesday|s)?|thu(?:rsday|rs)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i;
+const DAY_RE = /\b(mon(?:day)?|tue(?:sday|s)?|wed(?:nesday|s)?|thu(?:r(?:s(?:day)?)?|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i;
 
 export function inferWeekday(value='') {
   const match = String(value).toLowerCase().match(DAY_RE);
   if (!match) return null;
-  const key = match[1].slice(0,3);
+  const token = match[1].toLowerCase();
+  const key = token.startsWith('thu') ? 'thu' : token.slice(0,3);
   return DAYS.find(day => day.slice(0,3).toLowerCase() === key) || null;
 }
 
@@ -136,11 +137,17 @@ function cellText(words,x0,x1,y0,y1) {
 function makeSession(day,start,end,lines) {
   const clean=lines.map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
   if(!clean.length||start>=end)return null;
-  const courseIndex=clean.findIndex(line=>/[A-Z]{2,6}\s?\d{3,4}[A-Z]?/i.test(line));
+  const courseIndex=clean.findIndex(line=>/[A-Z0-9]{2,6}\s?\d{3,4}[A-Z]?/i.test(line));
   const title=courseIndex>=0?clean[courseIndex]:clean[0];
-  const codeMatch=title.match(/([A-Z]{2,6}\s?\d{3,4}[A-Z]?)/i);
-  const code=codeMatch?codeMatch[1].replace(/\s+/g,' ').toUpperCase():title;
-  const venue=clean.filter((_,i)=>i!==courseIndex).join(' · ')||'TBC';
+  const codeMatch=title.match(/([A-Z0-9]{2,6}\s?\d{3,4}[A-Z]?)/i);
+  let code=codeMatch?codeMatch[1].replace(/\s+/g,' ').toUpperCase():title;
+  // Correct common OCR substitutions in the known UoN course prefixes.
+  code=code.replace(/^SD[08O](?=\s?\d)/,'SDS').replace(/^5MA(?=\s?\d)/,'SMA').replace(/^5TA(?=\s?\d)/,'STA');
+  const rawVenue=clean.filter((_,i)=>i!==courseIndex).join(' · ')||'TBC';
+  const venueKey=rawVenue.toUpperCase().replace(/[.]/g,'').replace(/\s+/g,'').replace(/0/g,'O');
+  // Preserve and standardise the short venue labels used in UoN timetables.
+  const venueAliases=new Map([['SYNCONLINE','SYNC ONLINE'],['MHI','MH I'],['MHII','MH II'],['SJT','SJT'],['SOBII','SOB II'],['SPSG39','SPS G39']]);
+  const venue=venueAliases.get(venueKey)||rawVenue;
   return {day:DAYS.indexOf(day),code,name:title,start:asTime(start),end:asTime(end),venue,type:/tutorial/i.test(title)?'Tutorial':/prac/i.test(title)?'Practical':'Lecture',confidence:courseIndex>=0?'review':'low'};
 }
 
