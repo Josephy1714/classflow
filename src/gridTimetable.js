@@ -5,7 +5,8 @@ const DAY_RE = /\b(mon(?:day)?|tue(?:sday|s)?|wed(?:nesday|s)?|thu(?:rsday|rs)?|
 export function inferWeekday(value='') {
   const match = String(value).toLowerCase().match(DAY_RE);
   if (!match) return null;
-  const key = match[1].slice(0,3);
+  const token = match[1].toLowerCase();
+  const key = token.startsWith('thu') ? 'thu' : token.slice(0,3);
   return DAYS.find(day => day.slice(0,3).toLowerCase() === key) || null;
 }
 
