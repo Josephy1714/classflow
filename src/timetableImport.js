@@ -35,8 +35,13 @@ function session(day, timeText, description, extra='') {
   if(!day || !pair || pair[0]>=pair[1]) return null;
   const detail=cleanCell(description)||'Imported class';
   const bits=detail.split(/\s+[|•–—]\s+/).filter(Boolean);
-  const code=bits[0]||detail;
-  return {day:DAYS.indexOf(day),code,name:bits[1]||code,start:pair[0],end:pair[1],venue:cleanCell(extra)||bits.slice(2).join(' ')||'TBC',type:'Lecture',confidence:'review'};
+  const codeMatch=detail.match(/\b(SMA|SDS|STA|5MA|5TA|SD8|S0S)[\s-]*(\d{3,4}[A-Z]?)\b/i);
+  let code=codeMatch?codeMatch[1].toUpperCase().replace('5MA','SMA').replace('5TA','STA').replace('SD8','SDS').replace('S0S','SDS')+' '+codeMatch[2].toUpperCase():(bits[0]||detail);
+  const rawVenue=cleanCell(extra)||bits.slice(2).join(' ')||'TBC';
+  const venueKey=rawVenue.toUpperCase().replace(/[.]/g,'').replace(/\s+/g,'').replace(/0/g,'O');
+  const venueAliases=new Map([['SYNCONLINE','SYNC ONLINE'],['MHI','MH I'],['MHII','MH II'],['SJT','SJT'],['SOBII','SOB II'],['SPSG39','SPS G39']]);
+  const venue=venueAliases.get(venueKey)||rawVenue;
+  return {day:DAYS.indexOf(day),code,name:bits[1]||detail,start:pair[0],end:pair[1],venue,type:'Lecture',confidence:'review'};
 }
 function parseMatrix(matrix) {
   const rows=[];
