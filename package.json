@@ -16,9 +16,12 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tesseract.js": "^5.1.1",
-    "vite": "^6.0.5"
+    "vite": "^6.0.5",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/android": "^6.2.0"
   },
   "devDependencies": {
-    "jpeg-js": "^0.4.4"
+    "jpeg-js": "^0.4.4",
+    "@capacitor/cli": "^6.2.0"
   }
 }
