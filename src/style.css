@@ -5,3 +5,5 @@
 @media(max-width:380px){.stats{grid-template-columns:1fr 1fr}.hero-orb{display:none}.week{grid-template-columns:1fr 1fr}}
 
 .import-warning{display:inline-block;margin-left:8px;color:#d49a43;font-size:10px;font-weight:700;letter-spacing:.02em}
+
+.import-status{width:min(460px,100%)}.import-progress{height:8px;background:#26364e;border-radius:20px;overflow:hidden;margin-top:8px}.import-progress span{display:block;width:100%;height:100%;background:#7799e8;animation:import-pulse 1.4s ease-in-out infinite alternate;transform-origin:left}@keyframes import-pulse{from{opacity:.45;transform:scaleX(.35)}to{opacity:1;transform:scaleX(1)}}.import-status-text{font-size:14px!important;color:#e8edf7!important;font-weight:600;overflow-wrap:anywhere}.import-error-text{font-size:14px!important;line-height:1.6;color:#ffd1c8!important;overflow-wrap:anywhere}
