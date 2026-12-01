@@ -144,8 +144,9 @@ function makeSession(day,start,end,lines) {
   // Correct common OCR substitutions in the known UoN course prefixes.
   code=code.replace(/^SD[08O](?=\s?\d)/,'SDS').replace(/^5MA(?=\s?\d)/,'SMA').replace(/^5TA(?=\s?\d)/,'STA');
   const rawVenue=clean.filter((_,i)=>i!==courseIndex).join(' · ')||'TBC';
-  const venueKey=rawVenue.toUpperCase().replace(/[.]/g,'').replace(/\s+/g,' ').trim();
-  const venueAliases=new Map([['SYNC ONLINE','SYNC ONLINE'],['SYN C ONLINE','SYNC ONLINE'],['MH I','MH I'],['MH II','MH II'],['SJT','SJT'],['SOB II','SOB II'],['SPS G39','SPS G39']]);
+  const venueKey=rawVenue.toUpperCase().replace(/[.]/g,'').replace(/\s+/g,'').replace(/0/g,'O');
+  // Preserve and standardise the short venue labels used in UoN timetables.
+  const venueAliases=new Map([['SYNCONLINE','SYNC ONLINE'],['SYNCONLINE','SYNC ONLINE'],['MHI','MH I'],['MHII','MH II'],['SJT','SJT'],['SOBII','SOB II'],['SPSG39','SPS G39']]);
   const venue=venueAliases.get(venueKey)||rawVenue;
   return {day:DAYS.indexOf(day),code,name:title,start:asTime(start),end:asTime(end),venue,type:/tutorial/i.test(title)?'Tutorial':/prac/i.test(title)?'Practical':'Lecture',confidence:courseIndex>=0?'review':'low'};
 }
