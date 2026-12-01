@@ -1,5 +1,4 @@
-import * as XLSX from 'xlsx';
-import JSZip from 'jszip';
+import {isUonTimetableText} from './uonValidation.js';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
@@ -261,7 +260,7 @@ async function readPdf(file,onProgress) {
   const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
   const {createWorker}=await import('tesseract.js');
   const worker=await createWorker('eng',1,{logger:m=>onProgress?.(`OCR ${Math.round((m.progress||0)*100)}%`)});
-  const rows=[];
+  const rows=[],ocrPages=[];
   try {
     for(let p=1;p<=doc.numPages;p++){
       const page=await doc.getPage(p),viewport=page.getViewport({scale:2});
@@ -269,40 +268,31 @@ async function readPdf(file,onProgress) {
       canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
       await page.render({canvasContext:ctx,viewport}).promise;
       const result=await recognizeTimetable(worker,canvas);
+      ocrPages.push(result.text||'');
       const gridRows=parseGridTimetable({imageData:ctx.getImageData(0,0,canvas.width,canvas.height),width:canvas.width,height:canvas.height,words:result.words,anchorWords:result.anchorWords});
       rows.push(...(gridRows.length?gridRows:parseSpatialWords([...result.anchorWords,...result.words])));
       onProgress?.(`Reading timetable page ${p} of ${doc.numPages}`);
     }
   } finally { await worker.terminate(); }
-  if(rows.length)return dedupe(rows);
+  let text=ocrPages.join('\\n');
+  if(rows.length)return {rows:dedupe(rows),text};
   const textPages=[];
   for(let p=1;p<=doc.numPages;p++){
     const page=await doc.getPage(p),content=await page.getTextContent();
-    textPages.push(groupPdfItems(content.items).join('\n'));
+    textPages.push(groupPdfItems(content.items).join('\\n'));
   }
-  return parseText(textPages.join('\n'));
+  text=[text,...textPages].filter(Boolean).join('\\n');
+  return {rows:parseText(text),text};
 }
+
 export async function extractTimetable(file,onProgress) {
-  const name=file.name.toLowerCase();let rows=[];
-  if(/\.(csv|xlsx|xls|ods)$/i.test(name)){
-    const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
-    for(const sheetName of wb.SheetNames){
-      const matrix=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:'',raw:false});
-      rows.push(...parseMatrix(matrix));
-    }
-  }else if(name.endsWith('.odt')){
-    const zip=await JSZip.loadAsync(file),xml=await zip.file('content.xml')?.async('text');
-    if(!xml)throw new Error('This ODT file has no readable content.xml.');
-    const doc=new DOMParser().parseFromString(xml,'text/xml');
-    const tables=[...doc.getElementsByTagName('table:table')];
-    for(const table of tables){
-      const matrix=[...table.getElementsByTagName('table:table-row')].map(tr=>[...tr.getElementsByTagName('table:table-cell')].map(td=>td.textContent||''));
-      rows.push(...parseMatrix(matrix));
-    }
-    if(!rows.length)rows=parseText(doc.documentElement.textContent||'');
-  }else if(name.endsWith('.pdf')){
-    {const pdfResult=await readPdf(file,onProgress);rows=Array.isArray(pdfResult)?pdfResult:parseText(pdfResult);}
-  }else if(/\.(png|jpe?g|webp|bmp)$/i.test(name)){
+  const name=String(file?.name||'').toLowerCase();
+  let rows=[],documentText='';
+  if(name.endsWith('.pdf')){
+    const result=await readPdf(file,onProgress);
+    rows=result.rows;
+    documentText=result.text;
+  }else if(/\\.(png|jpe?g|webp|bmp)$/i.test(name)){
     const {createWorker}=await import('tesseract.js');
     const worker=await createWorker('eng',1,{logger:m=>onProgress?.(`OCR ${Math.round((m.progress||0)*100)}%`)});
     try{
@@ -311,13 +301,19 @@ export async function extractTimetable(file,onProgress) {
       canvas.width=bitmap.width;canvas.height=bitmap.height;
       ctx.drawImage(bitmap,0,0);
       const result=await recognizeTimetable(worker,canvas);
+      documentText=result.text||'';
       const gridRows=parseGridTimetable({imageData:ctx.getImageData(0,0,canvas.width,canvas.height),width:canvas.width,height:canvas.height,words:result.words,anchorWords:result.anchorWords});
       rows=gridRows.length?gridRows:parseSpatialWords([...result.anchorWords,...result.words]);
       if(!rows.length) rows=parseText(result.text);
       bitmap.close?.();
     }finally{await worker.terminate();}
-  }else throw new Error('Supported formats: PDF, PNG, JPG, WEBP, CSV, XLSX, XLS, ODS and ODT.');
+  }else{
+    throw new Error('CLASSFLOW currently supports UoN timetable PDFs and images only (PDF, PNG, JPG or WEBP).');
+  }
+  if(!isUonTimetableText(documentText)){
+    throw new Error('This does not appear to be a supported University of Nairobi timetable. CLASSFLOW currently imports UoN timetables only. Please upload an official UoN timetable PDF or image.');
+  }
   rows=dedupe(rows);
-  if(!rows.length)throw new Error('We could not identify class sessions in this file. Try a clearer scan or use the manual review/import option.');
+  if(!rows.length)throw new Error('We recognised a UoN-style document, but could not identify class sessions. Try a clearer scan or image.');
   return rows;
 }
