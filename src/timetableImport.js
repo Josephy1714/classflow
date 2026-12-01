@@ -274,14 +274,14 @@ async function readPdf(file,onProgress) {
       onProgress?.(`Reading timetable page ${p} of ${doc.numPages}`);
     }
   } finally { await worker.terminate(); }
-  let text=ocrPages.join('\\n');
+  let text=ocrPages.join('\n');
   if(rows.length)return {rows:dedupe(rows),text};
   const textPages=[];
   for(let p=1;p<=doc.numPages;p++){
     const page=await doc.getPage(p),content=await page.getTextContent();
-    textPages.push(groupPdfItems(content.items).join('\\n'));
+    textPages.push(groupPdfItems(content.items).join('\n'));
   }
-  text=[text,...textPages].filter(Boolean).join('\\n');
+  text=[text,...textPages].filter(Boolean).join('\n');
   return {rows:parseText(text),text};
 }
 
@@ -292,7 +292,7 @@ export async function extractTimetable(file,onProgress) {
     const result=await readPdf(file,onProgress);
     rows=result.rows;
     documentText=result.text;
-  }else if(/\\.(png|jpe?g|webp|bmp)$/i.test(name)){
+  }else if(/\.(png|jpe?g|webp|bmp)$/i.test(name)){
     const {createWorker}=await import('tesseract.js');
     const worker=await createWorker('eng',1,{logger:m=>onProgress?.(`OCR ${Math.round((m.progress||0)*100)}%`)});
     try{
