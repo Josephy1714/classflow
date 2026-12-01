@@ -146,7 +146,7 @@ function makeSession(day,start,end,lines) {
   const rawVenue=clean.filter((_,i)=>i!==courseIndex).join(' · ')||'TBC';
   const venueKey=rawVenue.toUpperCase().replace(/[.]/g,'').replace(/\s+/g,'').replace(/0/g,'O');
   // Preserve and standardise the short venue labels used in UoN timetables.
-  const venueAliases=new Map([['SYNCONLINE','SYNC ONLINE'],['SYNCONLINE','SYNC ONLINE'],['MHI','MH I'],['MHII','MH II'],['SJT','SJT'],['SOBII','SOB II'],['SPSG39','SPS G39']]);
+  const venueAliases=new Map([['SYNCONLINE','SYNC ONLINE'],['MHI','MH I'],['MHII','MH II'],['SJT','SJT'],['SOBII','SOB II'],['SPSG39','SPS G39']]);
   const venue=venueAliases.get(venueKey)||rawVenue;
   return {day:DAYS.indexOf(day),code,name:title,start:asTime(start),end:asTime(end),venue,type:/tutorial/i.test(title)?'Tutorial':/prac/i.test(title)?'Practical':'Lecture',confidence:courseIndex>=0?'review':'low'};
 }
