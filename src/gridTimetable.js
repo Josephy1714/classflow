@@ -135,16 +135,16 @@ function cellText(words,x0,x1,y0,y1) {
   return groups.sort((a,b)=>a.y-b.y).map(g=>g.words.sort((a,b)=>a.x-b.x).map(w=>w.text).join(' ').trim()).filter(Boolean);
 }
 function makeSession(day,start,end,lines) {
-  const clean=lines.map(s=>s.replace(/\\s+/g,' ').trim()).filter(Boolean);
+  const clean=lines.map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
   if(!clean.length||start>=end)return null;
-  const courseIndex=clean.findIndex(line=>/[A-Z0-9]{2,6}\\s?\\d{3,4}[A-Z]?/i.test(line));
+  const courseIndex=clean.findIndex(line=>/[A-Z0-9]{2,6}\s?\\d{3,4}[A-Z]?/i.test(line));
   const title=courseIndex>=0?clean[courseIndex]:clean[0];
-  const codeMatch=title.match(/([A-Z0-9]{2,6}\\s?\\d{3,4}[A-Z]?)/i);
-  let code=codeMatch?codeMatch[1].replace(/\\s+/g,' ').toUpperCase():title;
+  const codeMatch=title.match(/([A-Z0-9]{2,6}\s?\\d{3,4}[A-Z]?)/i);
+  let code=codeMatch?codeMatch[1].replace(/\s+/g,' ').toUpperCase():title;
   // Correct common OCR substitutions in the known UoN course prefixes.
-  code=code.replace(/^SD[08O](?=\\s?\\d)/,'SDS').replace(/^5MA(?=\\s?\\d)/,'SMA').replace(/^5TA(?=\\s?\\d)/,'STA');
+  code=code.replace(/^SD[08O](?=\s?\\d)/,'SDS').replace(/^5MA(?=\s?\\d)/,'SMA').replace(/^5TA(?=\s?\\d)/,'STA');
   const rawVenue=clean.filter((_,i)=>i!==courseIndex).join(' · ')||'TBC';
-  const venueKey=rawVenue.toUpperCase().replace(/[.]/g,'').replace(/\\s+/g,' ').trim();
+  const venueKey=rawVenue.toUpperCase().replace(/[.]/g,'').replace(/\s+/g,' ').trim();
   const venueAliases=new Map([['SYNC ONLINE','SYNC ONLINE'],['SYN C ONLINE','SYNC ONLINE'],['MH I','MH I'],['MH II','MH II'],['SJT','SJT'],['SOB II','SOB II'],['SPS G39','SPS G39']]);
   const venue=venueAliases.get(venueKey)||rawVenue;
   return {day:DAYS.indexOf(day),code,name:title,start:asTime(start),end:asTime(end),venue,type:/tutorial/i.test(title)?'Tutorial':/prac/i.test(title)?'Practical':'Lecture',confidence:courseIndex>=0?'review':'low'};
